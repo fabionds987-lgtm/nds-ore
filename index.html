@@ -59,6 +59,23 @@
   .modo{padding:14px 8px;border:1px solid #2c3f5e;border-radius:11px;background:#0f1b2d;color:#cfe;text-align:center;font-size:15px;font-weight:700;cursor:pointer}
   .modo.on{background:#1f4e8a;border-color:#3d7bd6;color:#fff;box-shadow:0 0 0 2px #3d7bd6 inset}
   select:focus,input:focus,textarea:focus{outline:none;border-color:#3d7bd6}
+.lrow{display:flex;align-items:center;gap:8px;padding:11px 10px;border:1px solid #2c3f5e;border-radius:11px;background:#0f1b2d;margin-top:6px;cursor:pointer;font-size:15px}
+.lrow.on{background:#1f4e8a;border-color:#3d7bd6;color:#fff}
+.lrow .lck{width:22px;height:22px;border-radius:6px;border:2px solid #3d7bd6;flex:0 0 22px;text-align:center;line-height:18px;font-weight:700}
+.lrow.on .lck{background:#25a06a;border-color:#25a06a}
+.lp{margin-left:auto;font-weight:700;white-space:nowrap}
+.lsub{margin:6px 0 0 12px;padding-left:10px;border-left:2px solid #3d7bd6}
+.lsub input{padding:10px;font-size:15px}
+.lchim{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #2c3f5e;border-radius:11px;background:#0f1b2d;margin-top:6px;font-size:14px}
+.lchim.on{border-color:#25a06a}
+.lstep{display:flex;align-items:center;gap:6px;margin-left:auto}
+.lstep button{width:36px;height:36px;border-radius:9px;border:1px solid #3d7bd6;background:#1f4e8a;color:#fff;font-size:20px;line-height:1;padding:0}
+.lstep b{min-width:22px;text-align:center}
+.lx{display:grid;grid-template-columns:1fr 92px 40px;gap:6px;margin-top:6px;align-items:center}
+.lx.q{grid-template-columns:1fr 86px 58px 40px}
+.lx input{padding:10px;font-size:15px}
+.lx .ldel{background:#4a1e22;border:1px solid #c0392b;color:#ffb3ba;border-radius:9px;height:42px;font-size:16px}
+.ltot{margin-top:12px;padding:12px;border-radius:11px;background:#0f1b2d;border:1px solid #25a06a;font-weight:700;display:flex;justify-content:space-between;font-size:16px}
   .row{display:flex;gap:10px}
   .row>div{flex:1}
   .tipi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -109,10 +126,11 @@
 
   <div class="card">
     <label>Ambito</label>
-    <div class="tipi" id="ambiti" style="grid-template-columns:repeat(3,1fr)">
+    <div class="tipi" id="ambiti" style="grid-template-columns:repeat(2,1fr)">
       <div class="modo on" data-a="commessa">🏗️ Commessa</div>
       <div class="modo" data-a="postvendita">🔧 Post-vendita</div>
       <div class="modo" data-a="cantiere">📋 Richiesta cantiere</div>
+<div class="modo" data-a="intervento">📞 Richiesta intervento</div>
     </div>
     <div class="hint" id="ambitoHint" style="margin-top:6px">Ore su una commessa/cantiere in corso.</div>
 
@@ -187,7 +205,14 @@
     <select id="coUrg"><option>Normale</option><option>Urgente</option><option>Programmabile</option></select>
     </div>
 
-    <div id="grpOre">
+    <div id="grpIntReq" style="display:none">
+<label>Che intervento serve</label>
+<select id="intTipo"><option value="">— scegli —</option><option>Guasto / non funziona</option><option>Manutenzione</option><option>Pulizia</option><option>Prodotti chimici</option><option>Ritiro / consegna robot</option><option>Sopralluogo o preventivo</option><option>Altro</option></select>
+<label>Urgenza</label>
+<select id="intUrg"><option>Normale</option><option>Urgente</option><option>Programmabile</option></select>
+</div>
+
+<div id="grpOre">
     <label>Ore</label>
     <input type="number" id="ore" inputmode="decimal" step="0.5" min="0" placeholder="es. 8">
     </div>
@@ -237,7 +262,16 @@
     <input type="file" id="fotoInput" accept="image/*" multiple style="display:none" onchange="fotoPick(this)">
     <div id="fotoPreview" class="fotoprev"></div>
 
-    <div id="grpPag" style="display:none">
+    <div id="grpListino" style="display:none">
+<label>🛠️ Lavori eseguiti</label>
+<div id="lstServ"></div>
+<label>🧪 Prodotti chimici <span style="font-weight:400;color:#8fa3c2">· prezzi netti a banco dal 01/04/2026</span></label>
+<div id="lstChim"></div>
+<div class="ltot"><span>Totale lavori e prodotti</span><span id="lstTot">€ 0,00</span></div>
+<div class="hint" id="lstHint" style="margin-top:6px">Segna solo quello che hai fatto o lasciato al cliente. In ufficio arriva con l'intervento.</div>
+</div>
+
+<div id="grpPag" style="display:none">
     <label>Pagamento dell'intervento</label>
     <div class="tipi" id="pagScelta" style="grid-template-columns:repeat(3,1fr)">
       <div class="modo" data-pg="si">💶 Pagato</div>
@@ -413,9 +447,9 @@ if(ambitiEl){ ambitiEl.addEventListener('click',function(e){
   AMBITO=el.getAttribute('data-a');
   [].forEach.call(ambitiEl.querySelectorAll('.modo'),function(x){x.classList.toggle('on',x===el);});
   var pv=(AMBITO==='postvendita');
-  g('ambitoHint').textContent=(AMBITO==='cantiere')?'Richiesta per proseguire un cantiere o per un intervento: arriva in ufficio in «Cantieri da organizzare».':(pv?'Intervento di assistenza/manutenzione su un cliente già concluso.':'Ore su una commessa/cantiere in corso.');
-  g('grpModi').style.display=(pv||AMBITO==='cantiere')?'none':'';
-  if(pv||AMBITO==='cantiere'){ MODO='lavoro'; [].forEach.call(document.querySelectorAll('#modi .modo'),function(x){x.classList.toggle('on',x.getAttribute('data-m')==='lavoro');}); }
+  g('ambitoHint').textContent=(AMBITO==='intervento')?'Richiesta di intervento di un cliente (non di cantiere): arriva in ufficio negli «Interventi», da pianificare.':(AMBITO==='cantiere')?'Richiesta per proseguire un cantiere o per un intervento: arriva in ufficio in «Cantieri da organizzare».':(pv?'Intervento di assistenza/manutenzione su un cliente già concluso.':'Ore su una commessa/cantiere in corso.');
+  g('grpModi').style.display=(pv||AMBITO==='cantiere'||AMBITO==='intervento')?'none':'';
+  if(pv||AMBITO==='cantiere'||AMBITO==='intervento'){ MODO='lavoro'; [].forEach.call(document.querySelectorAll('#modi .modo'),function(x){x.classList.toggle('on',x.getAttribute('data-m')==='lavoro');}); }
   bollaMode();
 }); }
 
@@ -509,6 +543,51 @@ function firmaCliClear(){ var cv=g('firmaCli'); if(cv){ var c=cv.getContext('2d'
   _fcHas=false; FIRMA_FULL.firmaCli=null; var t_=g('firmaCliTap'); if(t_) t_.style.visibility=''; }
 function firmaCliDataURL(){ return (_fcHas && FIRMA_FULL.firmaCli) ? FIRMA_FULL.firmaCli : null; }
 window.firmaCliClear=firmaCliClear;
+/* 01/12/2026 (Fabio): listino del post-vendita — lavori e prodotti chimici */
+var LST_SERV=[{k:'smpompa',d:'Smontaggio pompa',p:60},{k:'pulcella',d:'Pulizia cella',p:400},{k:'rimpompa',d:'Rimontaggio pompa',p:60,rip:1},
+ {k:'ritrobot',d:'Ritiro robot',p:20,mat:1},{k:'muletto',d:'Consegna muletto',mat:1,opz:[['gar','Robot ritirato in garanzia',0],['nogar','Robot ritirato senza garanzia',200]]},
+ {k:'sonda',d:'Sostituzione sonda pH o Rx',p:180}];
+var LST_CHIM=[['KG 25 PH- LIQUIDO PROFESS.',35],['KG 25 CLORO LIQUIDO',40],['KG 16 PH- GRANULARE',30],['KG 10 PH- GRANULARE',25],['KG 8 PH- GRANULARE',20],
+ ['KG 10 CLORO GRANULARE',50],['KG 10 TRICLORO IN PASTIGLIE',70],['KG 5 MULTIFUNZIONE IN PASTIGLIE',50],['LT 10 ANTIALGHE',25],['LT 10 ANTICALCARE',50],['LT 5 SVERNANTE',40],['KG 25 SALE RAFFINATO PER PISCINA',15]];
+var LST={s:{},rip:'',mul:'',altri:[],cq:{},cx:[]};
+function lstEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function lstEur(n){ var x=Math.round((Number(n)||0)*100)/100, p=x.toFixed(2).split('.'); return '€ '+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+p[1]; }
+function lstNum(v){ var s=String(v==null?'':v).trim().replace(/\s|€/g,''); if(s.indexOf(',')>=0) s=s.replace(/\./g,'').replace(',','.'); return s===''?NaN:parseFloat(s); }
+function lstRender(){ var hs='', hc='';
+  LST_SERV.forEach(function(v){ var on=!!LST.s[v.k];
+    hs+='<div class="lrow'+(on?' on':'')+'" onclick="lstTog(\''+v.k+'\')"><span class="lck">'+(on?'✓':'')+'</span><span>'+lstEsc(v.d)+(v.mat?' <span style="color:#ffd27a;font-size:12px">(foto matricola)</span>':'')+'</span><span class="lp">'+(v.opz?'':lstEur(v.p))+(v.rip?' + rip.':'')+'</span></div>';
+    if(on&&v.rip) hs+='<div class="lsub"><label style="margin-top:6px">Costo riparazione della pompa (€)</label><input inputmode="decimal" value="'+lstEsc(LST.rip)+'" placeholder="es. 85" oninput="LST.rip=this.value;lstTot()"></div>';
+    if(on&&v.opz) hs+='<div class="lsub tipi" style="grid-template-columns:1fr;margin-top:6px">'+v.opz.map(function(o){ return '<div class="tipo'+(LST.mul===o[0]?' on':'')+'" onclick="lstMul(\''+o[0]+'\')">'+lstEsc(o[1])+' · '+lstEur(o[2])+'</div>'; }).join('')+'</div>'; });
+  LST.altri.forEach(function(a,i){ hs+='<div class="lx"><input placeholder="Altro: specifica il lavoro" value="'+lstEsc(a.d)+'" oninput="LST.altri['+i+'].d=this.value"><input inputmode="decimal" placeholder="€" value="'+lstEsc(a.p)+'" oninput="LST.altri['+i+'].p=this.value;lstTot()"><button type="button" class="ldel" onclick="lstDel(\'altri\','+i+')">✕</button></div>'; });
+  hs+='<button type="button" class="addcoll" style="margin-top:8px" onclick="lstAdd(\'altri\')">＋ Altro lavoro (specifica)</button>';
+  LST_CHIM.forEach(function(c,i){ var q=LST.cq[i]||0;
+    hc+='<div class="lchim'+(q?' on':'')+'"><span style="flex:1">'+lstEsc(c[0])+'<br><span style="color:#8fa3c2">'+lstEur(c[1])+'</span></span><span class="lstep"><button type="button" onclick="lstQ('+i+',-1)">−</button><b>'+q+'</b><button type="button" onclick="lstQ('+i+',1)">+</button></span></div>'; });
+  hc+='<label>Altri prodotti chimici</label>';
+  LST.cx.forEach(function(a,i){ hc+='<div class="lx q"><input placeholder="Nome del prodotto" value="'+lstEsc(a.d)+'" oninput="LST.cx['+i+'].d=this.value"><input inputmode="decimal" placeholder="€ cad." value="'+lstEsc(a.p)+'" oninput="LST.cx['+i+'].p=this.value;lstTot()"><input inputmode="numeric" placeholder="q.tà" value="'+lstEsc(a.q)+'" oninput="LST.cx['+i+'].q=this.value;lstTot()"><button type="button" class="ldel" onclick="lstDel(\'cx\','+i+')">✕</button></div>'; });
+  hc+='<button type="button" class="addcoll" style="margin-top:8px" onclick="lstAdd(\'cx\')">＋ Altro prodotto chimico</button>';
+  var a=g('lstServ'), b=g('lstChim'); if(a) a.innerHTML=hs; if(b) b.innerHTML=hc; lstTot(); }
+function lstTog(k){ LST.s[k]=!LST.s[k]; if(!LST.s[k]){ if(k==='rimpompa') LST.rip=''; if(k==='muletto') LST.mul=''; } lstRender(); }
+function lstMul(o){ LST.mul=o; lstRender(); }
+function lstQ(i,d){ var q=(LST.cq[i]||0)+d; if(q<0) q=0; if(q>99) q=99; LST.cq[i]=q; lstRender(); }
+function lstAdd(w){ LST[w].push(w==='cx'?{d:'',p:'',q:'1'}:{d:'',p:''}); lstRender(); }
+function lstDel(w,i){ LST[w].splice(i,1); lstRender(); }
+function lstVal(){ var V=[], err='', foto=false;
+  LST_SERV.forEach(function(v){ if(!LST.s[v.k]) return; if(v.mat) foto=true;
+    if(v.opz){ var o=v.opz.filter(function(x){ return x[0]===LST.mul; })[0]; if(!o){ err=err||'Consegna muletto: indica se il robot è ritirato in garanzia o senza garanzia.'; return; }
+      V.push({g:'Lavori',d:v.d+' \u2014 '+o[1].toLowerCase(),q:1,p:o[2]}); return; }
+    V.push({g:'Lavori',d:v.d,q:1,p:v.p});
+    if(v.rip){ var r=lstNum(LST.rip); if(String(LST.rip).trim()!==''&&!(r>=0)){ err=err||'Rimontaggio pompa: scrivi il costo della riparazione in euro.'; return; } if(r>0) V.push({g:'Lavori',d:'Costo riparazione pompa',q:1,p:Math.round(r*100)/100}); } });
+  LST.altri.forEach(function(a){ var d=String(a.d||'').trim(), p=lstNum(a.p); if(!d&&String(a.p||'').trim()==='') return;
+    if(!d){ err=err||'Altro lavoro: scrivi che lavoro è.'; return; } if(!(p>=0)){ err=err||'Altro lavoro «'+d+'»: scrivi il prezzo.'; return; } V.push({g:'Lavori',d:d,q:1,p:Math.round(p*100)/100}); });
+  LST_CHIM.forEach(function(c,i){ var q=LST.cq[i]||0; if(q>0) V.push({g:'Prodotti chimici',d:c[0],q:q,p:c[1]}); });
+  LST.cx.forEach(function(a){ var d=String(a.d||'').trim(), p=lstNum(a.p), q=lstNum(a.q); if(!d&&String(a.p||'').trim()==='') return;
+    if(!d){ err=err||'Altro prodotto chimico: scrivi il nome.'; return; } if(!(p>0)){ err=err||'Prodotto «'+d+'»: scrivi il prezzo.'; return; } if(!(q>0)) q=1;
+    V.push({g:'Prodotti chimici',d:d,q:Math.round(q),p:Math.round(p*100)/100}); });
+  return {voci:V, err:err, foto:foto}; }
+function lstTotale(V){ return (V||[]).reduce(function(s,v){ return s+(Number(v.q)||0)*(Number(v.p)||0); },0); }
+function lstTot(){ var el=g('lstTot'); if(el) el.textContent=lstEur(lstTotale(lstVal().voci)); }
+function lstReset(){ LST={s:{},rip:'',mul:'',altri:[],cq:{},cx:[]}; lstRender(); }
+window.lstTog=lstTog; window.lstMul=lstMul; window.lstQ=lstQ; window.lstAdd=lstAdd; window.lstDel=lstDel; window.lstTot=lstTot; window.lstReset=lstReset;
 var PAG='';
 function pagDichTesto(){ var nome=(g('nome')||{}).value||'';
   if(PAG==='si'){ var imp=parseFloat(String((g('pagImporto')||{}).value||'').replace(',','.')), modo=(g('pagModo')||{}).value||'';
@@ -610,7 +689,7 @@ function fotoPayload(){
 window.fotoPick=fotoPick; window.fotoDel=fotoDel; window.fotoTipoSet=fotoTipoSet;
 
 var OPERAI=[]; var MODO='lavoro';
-function sendLabel(){ if(typeof AMBITO!=='undefined'&&AMBITO==='cantiere') return 'Invia richiesta'; if(typeof AMBITO!=='undefined'&&AMBITO==='postvendita') return 'Invia intervento post-vendita';
+function sendLabel(){ if(typeof AMBITO!=='undefined'&&AMBITO==='intervento') return 'Invia richiesta di intervento'; if(typeof AMBITO!=='undefined'&&AMBITO==='cantiere') return 'Invia richiesta'; if(typeof AMBITO!=='undefined'&&AMBITO==='postvendita') return 'Invia intervento post-vendita';
   return MODO==='foto'?('Invia '+(FOTOS.length>1?(FOTOS.length+' foto'):'foto')):(MODO==='cliente'?'Invia bolla cliente':'Invia bolla lavoro'); }
 function bollaMode(){ var cli=(MODO==='cliente'), foto=(MODO==='foto');
   var fl=g('firmaLbl'); if(fl) fl.textContent=cli?'Firma del cliente':'Firma del tecnico';
@@ -641,7 +720,13 @@ function bollaMode(){ var cli=(MODO==='cliente'), foto=(MODO==='foto');
     g('commWrap').style.display='block'; g('pvWrap').style.display='none'; var _kw=g('kmWrap'); if(_kw) _kw.style.display='none'; }
   var _al=document.querySelector('#grpAttivita label'); if(_al){ if(!_al.getAttribute('data-orig')) _al.setAttribute('data-orig',_al.textContent); _al.textContent=ca?'Cosa serve (spiega bene: cosa fare, cosa manca, dove)':_al.getAttribute('data-orig'); }
   var _at=g('attivita'); if(_at){ if(!_at.getAttribute('data-ph')) _at.setAttribute('data-ph',_at.placeholder); _at.placeholder=ca?'Es. finire la posa del bordo; mancano 20 m di bordo; il cliente chiede di…':_at.getAttribute('data-ph'); } if(pv && !cli && !foto) setTimeout(function(){ try{ firmaCliInit(); }catch(e){} },30);
-  g('send').textContent=sendLabel();
+  sh('grpListino', pv && !cli && !foto); if(pv && !cli && !foto){ try{ lstRender(); }catch(e){} }
+var it=(typeof AMBITO!=='undefined'&&AMBITO==='intervento'); sh('grpIntReq',it);
+if(it){ ['grpOre','grpMezzo','grpColleghi','grpFirma','grpFirmaCli','grpTipo','grpData','grpPag','grpListino','grpCoReq'].forEach(function(k){ sh(k,false); });
+  g('commWrap').style.display='none'; g('pvWrap').style.display='block'; var _kw2=g('kmWrap'); if(_kw2) _kw2.style.display='none';
+  var _al2=document.querySelector('#grpAttivita label'); if(_al2) _al2.textContent='Cosa chiede il cliente (spiega bene il problema)';
+  var _at2=g('attivita'); if(_at2) _at2.placeholder='Es. la pompa non parte; il cliente chiede la pulizia della vasca; robot fermo…'; }
+g('send').textContent=sendLabel();
 }
 window.bollaMode=bollaMode;
 // ---- Altri tecnici sullo stesso cantiere, nello stesso giorno -----------
@@ -801,7 +886,8 @@ function commLabel(code){
    tecnico scriveva a mano nel gruppo, ogni volta diverso. */
 function rapportoTesto(b,nFoto){
   var L=[];
-  L.push('\ud83c\udfd7\ufe0f *NDS GROUP \u2014 Rapporto di cantiere*');
+  L.push(b.ambito==='intervento'?'\ud83d\udcde *NDS GROUP \u2014 Richiesta di intervento*':'\ud83c\udfd7\ufe0f *NDS GROUP \u2014 Rapporto di cantiere*');
+if(b.ambito==='intervento'){ if(b.cliente_pv) L.push('*Cliente:* '+b.cliente_pv); if(b.urgenza) L.push('*Urgenza:* '+b.urgenza); }
   var cm=commLabel(b.commessa);
   if(cm) L.push('*Cantiere:* '+cm);
   if(b.data) L.push('*Data:* '+dmyIt(b.data));
@@ -828,7 +914,8 @@ function rapportoTesto(b,nFoto){
   if(b.km_part!=null&&b.km_part!==''&&b.km_arr!=null&&b.km_arr!=='')
     mz.push(b.km_part+'\u2192'+b.km_arr+' ('+(Number(b.km_arr)-Number(b.km_part))+' km)');
   if(mz.length) L.push('*Mezzo:* '+mz.join(' \u00b7 '));
-  if(b.nota) L.push('*Note:* '+b.nota);
+  if(b.voci_pv&&b.voci_pv.length){ L.push('*Lavori e prodotti:*'); b.voci_pv.forEach(function(v){ L.push('\u2022 '+(v.q>1?(v.q+'\u00d7 '):'')+v.d+' \u2014 '+lstEur(v.q*v.p)); }); L.push('*Totale:* '+lstEur(lstTotale(b.voci_pv))); }
+if(b.nota) L.push('*Note:* '+b.nota);
   if(nFoto) L.push('\ud83d\udcf7 '+nFoto+(nFoto===1?' foto allegata':' foto allegate'));
   return L.join('\n');
 }
@@ -907,7 +994,29 @@ function invia(){
       function(){ g('attivita').value=''; g('nota').value=''; fotoDel(-1); g('coTipo').value=''; g('coUrg').value='Normale'; });
     return;
   }
-  if(MODO==='foto'){
+  /* 01/12/2026: richiesta di intervento (non di cantiere) -> Interventi del gestionale */
+if(typeof AMBITO!=='undefined' && AMBITO==='intervento'){
+ var inome=g('nome').value, itipo=g('intTipo').value, iurg=g('intUrg').value||'Normale', inota=g('nota').value.trim();
+ var iSel=g('clientePV'), iId=PVNUOVO?'NUOVO':(iSel?iSel.value:''), iNome=(!PVNUOVO&&iSel&&iSel.selectedIndex>=0)?iSel.options[iSel.selectedIndex].textContent:'';
+ if(!inome){show('Scegli il tuo nome.',false);return;}
+ if(PVNUOVO){ var ipn={n:pvnVal('pvnNome'),c:pvnVal('pvnCognome'),t:String(g('pvnTel').value||'').replace(/[^0-9+ ]/g,'').replace(/\s+/g,' ').trim(),ci:pvnVal('pvnCitta')};
+  if(!ipn.n||!ipn.c){show('Cliente nuovo: scrivi nome e cognome.',false);return;}
+  if(ipn.t.replace(/[^0-9]/g,'').length<6){show('Cliente nuovo: scrivi il numero di telefono.',false);return;}
+  if(!ipn.ci){show('Cliente nuovo: scrivi la città.',false);return;}
+  iNome=ipn.c+', '+ipn.n+' \u2014 '+ipn.ci+' \u2014 tel '+ipn.t; }
+ if(!iId){show('Scegli il cliente, oppure «Cliente nuovo».',false);return;}
+ if(!itipo){show('Scegli che intervento serve.',false);return;}
+ if(!attivita){show('Scrivi cosa chiede il cliente.',false);return;}
+ if(FOTO && !FOTO_TIPO){ FOTO_TIPO='Foto'; }
+ try{localStorage.setItem('nds_ore_nome',inome);}catch(e){}
+ var _ip=fotoPayload();
+ var ibody={nome:inome,data:today(),tipo:itipo,commessa:'',ore:null,status:'pending',nota:(inota||null),attivita:attivita,
+   foto:_ip.foto,foto_tipo:_ip.foto_tipo,ambito:'intervento',urgenza:iurg,cliente_pv_id:iId,cliente_pv:iNome};
+ doPost(ibody,'✓ Richiesta di intervento inviata! '+iNome+' — '+itipo+(iurg==='Urgente'?' (URGENTE)':''),
+   function(){ g('attivita').value=''; g('nota').value=''; fotoDel(-1); g('intTipo').value=''; g('intUrg').value='Normale'; });
+ return;
+}
+if(MODO==='foto'){
     var fnome=g('nome').value, fcomm=g('commessa').value;
     if(!fnome){show('Scegli il tuo nome.',false);return;}
     if(!fcomm){show('Scegli la commessa (cantiere).',false);return;}
@@ -984,20 +1093,24 @@ function invia(){
   if(kmp!=null && kma!=null && kma<kmp){show('I km di arrivo non possono essere minori dei km di partenza.',false);return;}
   if(FOTO && !FOTO_TIPO){show('Indica se la foto è una Bolla/DDT o Foto da archiviare.',false);return;}
   try{localStorage.setItem('nds_ore_nome',nome);}catch(e){}
-  var _lp=fotoPayload();
+  var _lst=pv?lstVal():{voci:[],err:'',foto:false};
+if(pv && _lst.err){show(_lst.err,false);return;}
+if(pv && _lst.foto && !FOTOS.length){show('Ritiro robot o consegna muletto: fai la foto della matricola.',false);return;}
+var _lp=fotoPayload();
   var body={nome:nome,data:data,tipo:TIPO,commessa:comm,ore:ore,status:'pending',
             mezzo:(mezzo||null),km_part:kmp,km_arr:kma,nota:(nota||null),
             attivita:(attivita||null),firma:(firma||null),foto:_lp.foto,foto_tipo:_lp.foto_tipo,
             operai:(coll.length?JSON.stringify(coll):null),
             ambito:(pv?'postvendita':'commessa'),cliente_pv_id:(pv?pvId:null),cliente_pv:(pv?pvNome:null)};
   if(pv) body.firma_cli=firmaCliDataURL()||null;
+if(pv && _lst.voci.length) body.voci_pv=_lst.voci;
   if(pv){ body.pagato=PAG; body.pag_importo=(PAG==='si')?parseFloat(String(g('pagImporto').value).replace(',','.')):null;
     body.pag_modo=(PAG==='si')?g('pagModo').value:((g('pagAssente')&&g('pagAssente').checked&&!firmaCliDataURL())?'Cliente assente':null); }
   var _pi=coll.length?(' + '+coll.length+(coll.length===1?' collega':' colleghi')):'';
   var okLbl=pv?('✓ Intervento post-vendita inviato! '+nome+' — '+ore+'h '+TIPO+' · '+pvNome+' del '+data.split('-').reverse().join('/'))
               :('✓ Ore inviate! '+nome+_pi+' — '+ore+'h '+TIPO+(comm?' · '+comm:'')+' del '+data.split('-').reverse().join('/'));
   doPost(body,okLbl,
-    function(){ g('ore').value=''; g('mezzo').value=''; g('kmpart').value=''; g('kmarr').value=''; g('nota').value=''; g('attivita').value=''; firmaClear(); fotoDel(-1); collReset(); try{ firmaCliClear(); }catch(e){} try{ pagReset(); }catch(e){} g('kmWrap').style.display='none'; });
+    function(){ g('ore').value=''; g('mezzo').value=''; g('kmpart').value=''; g('kmarr').value=''; g('nota').value=''; g('attivita').value=''; firmaClear(); fotoDel(-1); collReset(); try{ firmaCliClear(); }catch(e){} try{ pagReset(); }catch(e){} try{ lstReset(); }catch(e){} g('kmWrap').style.display='none'; });
 }
 if('serviceWorker' in navigator){ window.addEventListener('load',function(){ try{ navigator.serviceWorker.register('sw.js'); }catch(e){} }); }
 
