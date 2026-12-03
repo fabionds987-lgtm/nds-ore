@@ -254,7 +254,8 @@
 
     <div id="grpAttivita">
     <label>Attività svolte (verrà stampata sulla bolla)</label>
-    <textarea id="attivita" placeholder="Descrivi il lavoro svolto in cantiere…"></textarea>
+    <textarea id="attivita" placeholder="Descrivi il lavoro svolto in cantiere…" oninput="faseProponi()"></textarea>
+    <div id="grpFase"><label>Fase del lavoro</label><select id="faseSel" onchange="FASE_MAN=1"><option value="">— scegli la fase —</option><option>Struttura</option><option>Idraulica</option><option>Vano tecnico</option><option>Rivestimento</option><option>Illuminazione</option><option>Trattamento acqua</option><option>Finiture</option><option>Generale</option></select><div class="hint" id="faseHint">Serve all'ufficio per confrontare le ore con il preventivo. «Generale»: trasferte, sopralluoghi, carico e scarico.</div></div>
     </div>
 
     <label id="fotoLbl">📷 Foto DDT / bolla (facoltativa)</label>
@@ -691,6 +692,25 @@ window.fotoPick=fotoPick; window.fotoDel=fotoDel; window.fotoTipoSet=fotoTipoSet
 var OPERAI=[]; var MODO='lavoro';
 function sendLabel(){ if(typeof AMBITO!=='undefined'&&AMBITO==='intervento') return 'Invia richiesta di intervento'; if(typeof AMBITO!=='undefined'&&AMBITO==='cantiere') return 'Invia richiesta'; if(typeof AMBITO!=='undefined'&&AMBITO==='postvendita') return 'Invia intervento post-vendita';
   return MODO==='foto'?('Invia '+(FOTOS.length>1?(FOTOS.length+' foto'):'foto')):(MODO==='cliente'?'Invia bolla cliente':'Invia bolla lavoro'); }
+/* 03/12/2026 (Fabio): fase del lavoro per confrontare le ore con il preventivo. La fase viaggia
+   nel testo del lavoro svolto come «[Fase: X] …»: il gestionale la legge e la toglie dal testo. */
+var FASE_MAN=0;
+var FASE_PAROLE={'Struttura':['pannell','struttur','contraffort','forometri','foratur','forare','carot','tracciament','piastr'],
+ 'Idraulica':['impiant','tub','raccord','bocchett','scarico di fondo','scarichi di fondo','aspirafango','prese a fondo','presa a fondo','collettor','idraul','valvol','pression','incollagg'],
+ 'Vano tecnico':['vano','locale tecnic','filtr','pomp','quadr','centralin','elettrovalv','bypass'],
+ 'Rivestimento':['pvc','rivestiment','liner','telo','saldat','materassin','geotessil','bordino','membran'],
+ 'Illuminazione':['fari','faro','luci','led','illumin','trasformator'],
+ 'Trattamento acqua':['collaud','avviament','riempiment','prodotti chimic','cloro','dosagg','elettrolis','trattamento acqua','analisi acqua'],
+ 'Finiture':['finitur','bordi perimetral','bordo perimetral','copertin','pietra','docc','scalett','pulizia final','copertur','sigillat'],
+ 'Generale':['trasfert','viaggio','sopralluog','carico materiale','scarico materiale','carico e scarico','magazzin','spiegazion','riunion','ritiro materiale']};
+function faseNorm(t){ return ' '+String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ')+' '; }
+function faseAuto(t){ var x=faseNorm(t), sc={}; Object.keys(FASE_PAROLE).forEach(function(f){ FASE_PAROLE[f].forEach(function(p){ if(x.indexOf(' '+faseNorm(p).trim())>=0) sc[f]=(sc[f]||0)+1; }); });
+  var c=Object.keys(sc).sort(function(a,b){ return sc[b]-sc[a]; }); if(!c.length) return ''; if(c.length>1&&sc[c[0]]===sc[c[1]]) return ''; return c[0]; }
+function faseProponi(){ if(FASE_MAN) return; var s=g('faseSel'); if(!s) return; var f=faseAuto(g('attivita').value); s.value=f||'';
+  var h=g('faseHint'); if(h) h.textContent=f?('Proposta dal testo: '+f+'. Se non è giusta, cambiala.'):'Scegli la fase. «Generale»: trasferte, sopralluoghi, carico e scarico.'; }
+function faseServe(){ var gf=g('grpFase'); return !!(gf && gf.style.display!=='none'); }
+function faseTag(){ var s=g('faseSel'); return (faseServe()&&s&&s.value)?('[Fase: '+s.value+'] '):''; }
+function faseReset(){ FASE_MAN=0; var s=g('faseSel'); if(s) s.value=''; var h=g('faseHint'); if(h) h.textContent='Serve all’ufficio per confrontare le ore con il preventivo. «Generale»: trasferte, sopralluoghi, carico e scarico.'; }
 function bollaMode(){ var cli=(MODO==='cliente'), foto=(MODO==='foto');
   var fl=g('firmaLbl'); if(fl) fl.textContent=cli?'Firma del cliente':'Firma del tecnico';
   function sh(id,on){ var el=g(id); if(el) el.style.display=on?'':'none'; }
@@ -701,6 +721,7 @@ function bollaMode(){ var cli=(MODO==='cliente'), foto=(MODO==='foto');
   sh('grpOre', !cli && !foto);
   sh('grpMezzo', !cli && !foto && ASSENZE.indexOf(TIPO)<0);
   sh('grpAttivita', !foto);
+  sh('grpFase', !cli && !foto && (typeof AMBITO==='undefined'||AMBITO==='commessa') && ASSENZE.indexOf(TIPO)<0);
   sh('grpFirma', !foto);
   sh('grpNota', !cli && !foto);
   var flbl=g('fotoLbl'); if(flbl) flbl.textContent=foto?'📷 Foto di cantiere o DDT — almeno una, fino a '+FOTO_MAX:'📷 Foto di cantiere o DDT (facoltative, fino a '+FOTO_MAX+')';
@@ -909,7 +930,7 @@ if(b.ambito==='intervento'){ if(b.cliente_pv) L.push('*Cliente:* '+b.cliente_pv)
       if(o2.charAt(0)==='['){ (JSON.parse(o2)||[]).forEach(function(c){ tot+=Number(c.o)||0; nc++; }); } }catch(e){}
     L.push('*Ore:* '+String(b.ore).replace('.',',')+(nc?(' \u00b7 totale squadra '+String(r1(tot)).replace('.',',')):''));
   }
-  if(b.attivita) L.push('*Attivit\u00e0:* '+b.attivita);
+  if(b.attivita){ var _fm=String(b.attivita).match(/^\[Fase:\s*([^\]]+)\]\s*/); if(_fm) L.push('*Fase:* '+_fm[1]); var _ft=_fm?String(b.attivita).slice(_fm[0].length):b.attivita; if(_ft) L.push('*Attivit\u00e0:* '+_ft); }
   var mz=[]; if(b.mezzo) mz.push(b.mezzo);
   if(b.km_part!=null&&b.km_part!==''&&b.km_arr!=null&&b.km_arr!=='')
     mz.push(b.km_part+'\u2192'+b.km_arr+' ('+(Number(b.km_arr)-Number(b.km_part))+' km)');
@@ -1096,10 +1117,11 @@ if(MODO==='foto'){
   var _lst=pv?lstVal():{voci:[],err:'',foto:false};
 if(pv && _lst.err){show(_lst.err,false);return;}
 if(pv && _lst.foto && !FOTOS.length){show('Ritiro robot o consegna muletto: fai la foto della matricola.',false);return;}
+if(faseServe() && !g('faseSel').value){show('Scegli la fase del lavoro (sotto «Attività svolte»).',false);return;}
 var _lp=fotoPayload();
   var body={nome:nome,data:data,tipo:TIPO,commessa:comm,ore:ore,status:'pending',
             mezzo:(mezzo||null),km_part:kmp,km_arr:kma,nota:(nota||null),
-            attivita:(attivita||null),firma:(firma||null),foto:_lp.foto,foto_tipo:_lp.foto_tipo,
+            attivita:((faseTag()+(attivita||''))||null),firma:(firma||null),foto:_lp.foto,foto_tipo:_lp.foto_tipo,
             operai:(coll.length?JSON.stringify(coll):null),
             ambito:(pv?'postvendita':'commessa'),cliente_pv_id:(pv?pvId:null),cliente_pv:(pv?pvNome:null)};
   if(pv) body.firma_cli=firmaCliDataURL()||null;
@@ -1110,7 +1132,7 @@ if(pv && _lst.voci.length) body.voci_pv=_lst.voci;
   var okLbl=pv?('✓ Intervento post-vendita inviato! '+nome+' — '+ore+'h '+TIPO+' · '+pvNome+' del '+data.split('-').reverse().join('/'))
               :('✓ Ore inviate! '+nome+_pi+' — '+ore+'h '+TIPO+(comm?' · '+comm:'')+' del '+data.split('-').reverse().join('/'));
   doPost(body,okLbl,
-    function(){ g('ore').value=''; g('mezzo').value=''; g('kmpart').value=''; g('kmarr').value=''; g('nota').value=''; g('attivita').value=''; firmaClear(); fotoDel(-1); collReset(); try{ firmaCliClear(); }catch(e){} try{ pagReset(); }catch(e){} try{ lstReset(); }catch(e){} g('kmWrap').style.display='none'; });
+    function(){ g('ore').value=''; g('mezzo').value=''; g('kmpart').value=''; g('kmarr').value=''; g('nota').value=''; g('attivita').value=''; faseReset(); firmaClear(); fotoDel(-1); collReset(); try{ firmaCliClear(); }catch(e){} try{ pagReset(); }catch(e){} try{ lstReset(); }catch(e){} g('kmWrap').style.display='none'; });
 }
 if('serviceWorker' in navigator){ window.addEventListener('load',function(){ try{ navigator.serviceWorker.register('sw.js'); }catch(e){} }); }
 

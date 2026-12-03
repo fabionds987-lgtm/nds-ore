@@ -1,5 +1,5 @@
 /* NDS Ore — service worker: l'app si apre anche senza rete */
-var CACHE='nds-ore-v15'; /* v15: richiesta intervento + listino post-vendita (01/12/2026) */ /* v14: notifica del programma di domani */ //  /* v8: mezzo e km obbligatori · elenco cantieri che si rilegge da solo */
+var CACHE='nds-ore-v16'; /* v16: fase del lavoro (03/12/2026) */ /* v15: richiesta intervento + listino post-vendita (01/12/2026) */ /* v14: notifica del programma di domani */ //  /* v8: mezzo e km obbligatori · elenco cantieri che si rilegge da solo */
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
