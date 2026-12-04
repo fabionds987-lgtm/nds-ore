@@ -131,6 +131,7 @@
       <div class="modo" data-a="postvendita">🔧 Post-vendita</div>
       <div class="modo" data-a="cantiere">📋 Richiesta cantiere</div>
 <div class="modo" data-a="intervento">📞 Richiesta intervento</div>
+<div class="modo" data-a="ferie">🌴 Ferie / permesso</div>
     </div>
     <div class="hint" id="ambitoHint" style="margin-top:6px">Ore su una commessa/cantiere in corso.</div>
 
@@ -204,6 +205,14 @@
     <label>Urgenza</label>
     <select id="coUrg"><option>Normale</option><option>Urgente</option><option>Programmabile</option></select>
     </div>
+
+    <div id="grpFerReq" style="display:none">
+<label>Cosa chiedi</label>
+<select id="ferTipo" onchange="bollaMode()"><option value="Ferie">Ferie (uno o più giorni)</option><option value="Permesso">Permesso (ore)</option></select>
+<div id="ferDate"><label>Primo giorno di ferie</label><input type="date" id="ferDal"><label>Ultimo giorno di ferie</label><input type="date" id="ferAl"></div>
+<div id="ferPerm" style="display:none"><label>Giorno del permesso</label><input type="date" id="ferGiorno"><label>Ore di permesso</label><input type="text" id="ferOre" inputmode="decimal" placeholder="es. 2 oppure 2,5"></div>
+<div class="hint">La richiesta arriva a Fabio e Roberto, che la approvano. La risposta ti arriva su WhatsApp. Il sabato conta 5 ore, la domenica e le feste non contano.</div>
+</div>
 
     <div id="grpIntReq" style="display:none">
 <label>Che intervento serve</label>
@@ -448,9 +457,9 @@ if(ambitiEl){ ambitiEl.addEventListener('click',function(e){
   AMBITO=el.getAttribute('data-a');
   [].forEach.call(ambitiEl.querySelectorAll('.modo'),function(x){x.classList.toggle('on',x===el);});
   var pv=(AMBITO==='postvendita');
-  g('ambitoHint').textContent=(AMBITO==='intervento')?'Richiesta di intervento di un cliente (non di cantiere): arriva in ufficio negli «Interventi», da pianificare.':(AMBITO==='cantiere')?'Richiesta per proseguire un cantiere o per un intervento: arriva in ufficio in «Cantieri da organizzare».':(pv?'Intervento di assistenza/manutenzione su un cliente già concluso.':'Ore su una commessa/cantiere in corso.');
-  g('grpModi').style.display=(pv||AMBITO==='cantiere'||AMBITO==='intervento')?'none':'';
-  if(pv||AMBITO==='cantiere'||AMBITO==='intervento'){ MODO='lavoro'; [].forEach.call(document.querySelectorAll('#modi .modo'),function(x){x.classList.toggle('on',x.getAttribute('data-m')==='lavoro');}); }
+  g('ambitoHint').textContent=(AMBITO==='ferie')?'Richiesta di ferie o di un permesso: la approvano Fabio o Roberto.':(AMBITO==='intervento')?'Richiesta di intervento di un cliente (non di cantiere): arriva in ufficio negli «Interventi», da pianificare.':(AMBITO==='cantiere')?'Richiesta per proseguire un cantiere o per un intervento: arriva in ufficio in «Cantieri da organizzare».':(pv?'Intervento di assistenza/manutenzione su un cliente già concluso.':'Ore su una commessa/cantiere in corso.');
+  g('grpModi').style.display=(pv||AMBITO==='cantiere'||AMBITO==='intervento'||AMBITO==='ferie')?'none':'';
+  if(pv||AMBITO==='cantiere'||AMBITO==='intervento'||AMBITO==='ferie'){ MODO='lavoro'; [].forEach.call(document.querySelectorAll('#modi .modo'),function(x){x.classList.toggle('on',x.getAttribute('data-m')==='lavoro');}); }
   bollaMode();
 }); }
 
@@ -690,7 +699,7 @@ function fotoPayload(){
 window.fotoPick=fotoPick; window.fotoDel=fotoDel; window.fotoTipoSet=fotoTipoSet;
 
 var OPERAI=[]; var MODO='lavoro';
-function sendLabel(){ if(typeof AMBITO!=='undefined'&&AMBITO==='intervento') return 'Invia richiesta di intervento'; if(typeof AMBITO!=='undefined'&&AMBITO==='cantiere') return 'Invia richiesta'; if(typeof AMBITO!=='undefined'&&AMBITO==='postvendita') return 'Invia intervento post-vendita';
+function sendLabel(){ if(typeof AMBITO!=='undefined'&&AMBITO==='ferie') return 'Invia richiesta di ferie/permesso'; if(typeof AMBITO!=='undefined'&&AMBITO==='intervento') return 'Invia richiesta di intervento'; if(typeof AMBITO!=='undefined'&&AMBITO==='cantiere') return 'Invia richiesta'; if(typeof AMBITO!=='undefined'&&AMBITO==='postvendita') return 'Invia intervento post-vendita';
   return MODO==='foto'?('Invia '+(FOTOS.length>1?(FOTOS.length+' foto'):'foto')):(MODO==='cliente'?'Invia bolla cliente':'Invia bolla lavoro'); }
 /* 03/12/2026 (Fabio): fase del lavoro per confrontare le ore con il preventivo. La fase viaggia
    nel testo del lavoro svolto come «[Fase: X] …»: il gestionale la legge e la toglie dal testo. */
@@ -747,6 +756,13 @@ if(it){ ['grpOre','grpMezzo','grpColleghi','grpFirma','grpFirmaCli','grpTipo','g
   g('commWrap').style.display='none'; g('pvWrap').style.display='block'; var _kw2=g('kmWrap'); if(_kw2) _kw2.style.display='none';
   var _al2=document.querySelector('#grpAttivita label'); if(_al2) _al2.textContent='Cosa chiede il cliente (spiega bene il problema)';
   var _at2=g('attivita'); if(_at2) _at2.placeholder='Es. la pompa non parte; il cliente chiede la pulizia della vasca; robot fermo…'; }
+/* 04/12/2026 (Fabio): richiesta di ferie o permesso */
+var fr=(typeof AMBITO!=='undefined'&&AMBITO==='ferie'); sh('grpFerReq',fr);
+['fotoLbl','fotoPreview'].forEach(function(k){ sh(k,!fr); }); var _fb=document.querySelector('label[for="fotoInput"]'); if(_fb) _fb.style.display=fr?'none':'';
+if(fr){ ['grpOre','grpMezzo','grpColleghi','grpFirma','grpFirmaCli','grpTipo','grpData','grpPag','grpListino','grpCoReq','grpIntReq','grpAttivita','grpFase','grpOperai'].forEach(function(k){ sh(k,false); });
+  g('commWrap').style.display='none'; g('pvWrap').style.display='none'; var _kw3=g('kmWrap'); if(_kw3) _kw3.style.display='none';
+  var _pe=(g('ferTipo').value==='Permesso'); sh('ferDate',!_pe); sh('ferPerm',_pe);
+  if(!g('ferDal').value){ g('ferDal').value=today(); } if(!g('ferGiorno').value){ g('ferGiorno').value=today(); } }
 g('send').textContent=sendLabel();
 }
 window.bollaMode=bollaMode;
@@ -987,7 +1003,7 @@ function doPost(body,okMsg,resetFn){
   appApiSend(body)
     .then(function(r){
       if(r.ok){ show(okMsg,true);
-        try{ condividiPrepara(body,_fotoInvio); }catch(e){}
+        try{ if(body.ambito!=='ferie') condividiPrepara(body,_fotoInvio); }catch(e){}   /* le ferie non vanno sul gruppo */
         resetFn();
         btn.classList.add('done'); btn.textContent='Invio effettuato';
         setTimeout(function(){ btn.classList.remove('done'); btn.disabled=false; btn.textContent=sendLabel(); },5000);
@@ -1017,6 +1033,26 @@ function invia(){
       function(){ g('attivita').value=''; g('nota').value=''; fotoDel(-1); g('coTipo').value=''; g('coUrg').value='Normale'; });
     return;
   }
+  /* 04/12/2026: richiesta di ferie o permesso -> gestionale, «Richieste ferie e permessi» */
+if(typeof AMBITO!=='undefined' && AMBITO==='ferie'){
+ var fnm=g('nome').value, ftp=g('ferTipo').value, fnota=g('nota').value.trim(), fbody=null, fmsg='';
+ if(!fnm){show('Scegli il tuo nome.',false);return;}
+ if(['Fabio Cavaliere','Roberto Cavaliere'].indexOf(fnm)>=0){show('Le ferie le approvi tu: non serve la richiesta.',false);return;}
+ if(ftp==='Permesso'){ var fg=g('ferGiorno').value, fo=parseFloat(String(g('ferOre').value||'').replace(',','.'));
+   if(!fg){show('Scegli il giorno del permesso.',false);return;}
+   if(!(fo>0)){show('Scrivi le ore di permesso.',false);return;}
+   fbody={nome:fnm,data:fg,tipo:'Permesso',commessa:'',ore:fo,status:'pending',nota:(fnota||null),ambito:'ferie'};
+   fmsg='permesso del '+dmyIt(fg)+', '+String(fo).replace('.',',')+' h';
+ } else { var fd=g('ferDal').value, fa=g('ferAl').value||fd;
+   if(!fd){show('Scegli il primo giorno di ferie.',false);return;}
+   if(fa<fd){show('L\'ultimo giorno è prima del primo: controlla le date.',false);return;}
+   fbody={nome:fnm,data:fd,tipo:'Ferie',commessa:'',ore:null,status:'pending',nota:('[al:'+fa+'] '+(fnota||'')).trim(),ambito:'ferie'};
+   fmsg=(fd===fa)?('ferie del '+dmyIt(fd)):('ferie dal '+dmyIt(fd)+' al '+dmyIt(fa)); }
+ try{localStorage.setItem('nds_ore_nome',fnm);}catch(e){}
+ doPost(fbody,'✓ Richiesta inviata a Fabio e Roberto: '+fmsg+'. La risposta ti arriva su WhatsApp.',
+   function(){ g('nota').value=''; g('ferOre').value=''; g('ferAl').value=''; });
+ return;
+}
   /* 01/12/2026: richiesta di intervento (non di cantiere) -> Interventi del gestionale */
 if(typeof AMBITO!=='undefined' && AMBITO==='intervento'){
  var inome=g('nome').value, itipo=g('intTipo').value, iurg=g('intUrg').value||'Normale', inota=g('nota').value.trim();
