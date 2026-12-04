@@ -907,8 +907,10 @@ function commLabel(code){
    tecnico scriveva a mano nel gruppo, ogni volta diverso. */
 function rapportoTesto(b,nFoto){
   var L=[];
-  L.push(b.ambito==='intervento'?'\ud83d\udcde *NDS GROUP \u2014 Richiesta di intervento*':'\ud83c\udfd7\ufe0f *NDS GROUP \u2014 Rapporto di cantiere*');
-if(b.ambito==='intervento'){ if(b.cliente_pv) L.push('*Cliente:* '+b.cliente_pv); if(b.urgenza) L.push('*Urgenza:* '+b.urgenza); }
+  /* 04/12/2026 (Fabio): l'intervento post-vendita esce come «Rapporto di intervento» con il cliente,
+     il lavoro su commessa resta «Rapporto di cantiere». */
+  L.push(b.ambito==='intervento'?'\ud83d\udcde *NDS GROUP \u2014 Richiesta di intervento*':(b.ambito==='postvendita'?'\ud83d\udd27 *NDS GROUP \u2014 Rapporto di intervento*':'\ud83c\udfd7\ufe0f *NDS GROUP \u2014 Rapporto di cantiere*'));
+if(b.ambito==='intervento'||b.ambito==='postvendita'){ if(b.cliente_pv) L.push('*Cliente:* '+b.cliente_pv); if(b.urgenza) L.push('*Urgenza:* '+b.urgenza); }
   var cm=commLabel(b.commessa);
   if(cm) L.push('*Cantiere:* '+cm);
   if(b.data) L.push('*Data:* '+dmyIt(b.data));
